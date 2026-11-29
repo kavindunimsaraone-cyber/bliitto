@@ -6,15 +6,35 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\AnnouncementRequest;
 use App\Models\Announcement;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class AnnouncementController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
+        $query = Announcement::query()->latestFirst();
+
+        if ($search = $request->string('q')->toString()) {
+            $query->where('text', 'like', "%{$search}%");
+        }
+
+        if ($request->filled('status')) {
+            $query->where('active', $request->string('status')->toString() === 'active');
+        }
+
         return view('admin.announcements.index', [
-            'announcements' => Announcement::query()->latestFirst()->paginate(10),
+            'announcements' => $query->paginate(10)->withQueryString(),
+            'search' => $request->string('q')->toString(),
+            'status' => $request->string('status')->toString(),
         ]);
+    }
+
+    public function toggle(Announcement $announcement): RedirectResponse
+    {
+        $announcement->update(['active' => ! $announcement->active]);
+
+        return back()->with('status', $announcement->active ? 'Announcement activated.' : 'Announcement hidden.');
     }
 
     public function create(): View

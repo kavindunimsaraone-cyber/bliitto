@@ -92,9 +92,9 @@ it('leaves the public site open to guests', function () {
     $this->get(route('contact'))->assertOk();
 });
 
-it('serves the admin from the /admin prefix when no domain is configured', function () {
-    expect(config('admin.domain'))->toBeEmpty();
-    expect(route('admin.login'))->toContain('/admin/login');
+it('serves the admin from the configured subdomain', function () {
+    expect(config('admin.domain'))->not->toBeEmpty();
+    expect(route('admin.login'))->toContain(config('admin.domain'));
 });
 
 it('creates an administrator from the console', function () {
