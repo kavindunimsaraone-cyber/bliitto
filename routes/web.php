@@ -33,9 +33,8 @@ Route::post('/contact', [ContactController::class, 'store'])
 | Admin panel
 |--------------------------------------------------------------------------
 |
-| Served from ADMIN_DOMAIN when it is set, and from the /admin prefix
-| otherwise so local development needs no DNS changes. Login is the only
-| entry point; everything else sits behind the auth middleware.
+| Served exclusively from ADMIN_DOMAIN (e.g. admin.localhost). The /admin
+| prefix has been removed — admin is subdomain-only.
 |
 */
 
@@ -52,21 +51,20 @@ $adminRoutes = function (): void {
         Route::resource('news', NewsController::class)
             ->except('show')
             ->names('admin.news');
+        Route::patch('news/{news}/toggle', [NewsController::class, 'toggle'])->name('admin.news.toggle');
 
         Route::resource('announcements', AnnouncementController::class)
             ->except('show')
             ->names('admin.announcements');
+        Route::patch('announcements/{announcement}/toggle', [AnnouncementController::class, 'toggle'])->name('admin.announcements.toggle');
 
         Route::get('messages', [ContactMessageController::class, 'index'])->name('admin.messages.index');
         Route::get('messages/{message}', [ContactMessageController::class, 'show'])->name('admin.messages.show');
+        Route::patch('messages/{message}/toggle-read', [ContactMessageController::class, 'toggleRead'])->name('admin.messages.toggleRead');
         Route::delete('messages/{message}', [ContactMessageController::class, 'destroy'])->name('admin.messages.destroy');
     });
 };
 
-if ($domain = config('admin.domain')) {
-    Route::domain($domain)->group($adminRoutes);
-} else {
-    Route::prefix('admin')->group($adminRoutes);
-}
+Route::domain(config('admin.domain'))->group($adminRoutes);
 Route::view('/downloads', 'pages.downloads')->name('downloads');
 Route::view('/submission', 'pages.submission')->name('submission');

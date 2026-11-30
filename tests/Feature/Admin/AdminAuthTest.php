@@ -11,6 +11,14 @@ it('shows the login screen to guests', function () {
     $this->get(route('admin.login'))->assertOk()->assertSee('Sign in');
 });
 
+it('marks the admin body as loaded without depending on the public script', function () {
+    // styles.css hides body until script.js adds page-loaded; the admin layout
+    // loads styles.css but not script.js, so the class must be present already.
+    $this->get(route('admin.login'))
+        ->assertOk()
+        ->assertSee('class="admin-body page-loaded"', false);
+});
+
 it('signs an administrator in with valid credentials', function () {
     $user = User::factory()->create(['password' => Hash::make('secret-password')]);
 
@@ -84,9 +92,9 @@ it('leaves the public site open to guests', function () {
     $this->get(route('contact'))->assertOk();
 });
 
-it('serves the admin from the /admin prefix when no domain is configured', function () {
-    expect(config('admin.domain'))->toBeEmpty();
-    expect(route('admin.login'))->toContain('/admin/login');
+it('serves the admin from the configured subdomain', function () {
+    expect(config('admin.domain'))->not->toBeEmpty();
+    expect(route('admin.login'))->toContain(config('admin.domain'));
 });
 
 it('creates an administrator from the console', function () {

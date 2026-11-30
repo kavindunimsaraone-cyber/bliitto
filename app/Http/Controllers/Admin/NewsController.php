@@ -6,16 +6,39 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\NewsRequest;
 use App\Models\News;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class NewsController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
+        $query = News::query()->latestFirst();
+
+        if ($search = $request->string('q')->toString()) {
+            $query->where(function ($q) use ($search): void {
+                $q->where('title', 'like', "%{$search}%")
+                    ->orWhere('description', 'like', "%{$search}%");
+            });
+        }
+
+        if ($request->filled('status')) {
+            $query->where('published', $request->string('status')->toString() === 'published');
+        }
+
         return view('admin.news.index', [
-            'newsItems' => News::query()->latestFirst()->paginate(10),
+            'newsItems' => $query->paginate(10)->withQueryString(),
+            'search' => $request->string('q')->toString(),
+            'status' => $request->string('status')->toString(),
         ]);
+    }
+
+    public function toggle(News $news): RedirectResponse
+    {
+        $news->update(['published' => ! $news->published]);
+
+        return back()->with('status', $news->published ? 'News item published.' : 'News item moved to drafts.');
     }
 
     public function create(): View
